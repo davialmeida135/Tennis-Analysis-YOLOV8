@@ -1,12 +1,14 @@
 import cv2
 
-def read_video(video_path):
+def read_video(video_path, scale_factor=1.0):
     cap = cv2.VideoCapture(video_path)
     frames = []
     while True:
         ret, frame = cap.read()
         if not ret:
             break
+        if scale_factor != 1.0:
+            frame = cv2.resize(frame, None, fx=scale_factor, fy=scale_factor, interpolation=cv2.INTER_AREA)
         frames.append(frame)
     cap.release()
     return frames
