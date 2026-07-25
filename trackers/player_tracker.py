@@ -10,7 +10,15 @@ class PlayerTracker:
         self.model = YOLO(model_path)
 
     def choose_and_filter_players(self, court_keypoints, player_detections):
-        player_detections_first_frame = player_detections[0]
+        player_detections_first_frame = None
+        for frame_player_detections in player_detections:
+            if len(frame_player_detections) >= 2:
+                player_detections_first_frame = frame_player_detections
+                break
+
+        if player_detections_first_frame is None:
+            raise ValueError("Could not find a frame with at least two player detections to initialize player filtering.")
+
         chosen_player = self.choose_players(court_keypoints, player_detections_first_frame)
         filtered_player_detections = []
         for player_dict in player_detections:
@@ -73,7 +81,8 @@ class PlayerTracker:
 
     def draw_bboxes(self,video_frames, player_detections):
         output_video_frames = []
-        for frame, player_dict in zip(video_frames, player_detections):
+        for frame_num, frame in enumerate(video_frames):
+            player_dict = player_detections[frame_num] if frame_num < len(player_detections) else {}
             # Draw Bounding Boxes
             for track_id, bbox in player_dict.items():
                 x1, y1, x2, y2 = bbox

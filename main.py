@@ -13,9 +13,23 @@ import pandas as pd
 from copy import deepcopy
 
 
+def get_nearest_player_position(player_frames, frame_num, player_id):
+    for search_frame in range(frame_num, -1, -1):
+        frame_players = player_frames[search_frame]
+        if player_id in frame_players:
+            return frame_players[player_id]
+
+    for search_frame in range(frame_num + 1, len(player_frames)):
+        frame_players = player_frames[search_frame]
+        if player_id in frame_players:
+            return frame_players[player_id]
+
+    return None
+
+
 def main():
     # Read Video
-    input_video_path = "input_videos/input_video.mp4"
+    input_video_path = "input_videos/muitopequeno.mp4"
     video_frames = read_video(input_video_path)
 
     # Detect Players and Ball
@@ -23,11 +37,11 @@ def main():
     ball_tracker = BallTracker(model_path='models/tennis_ball_yolov8.pt')
 
     player_detections = player_tracker.detect_frames(video_frames,
-                                                     read_from_stub=True,
+                                                     read_from_stub=False,
                                                      stub_path="tracker_stubs/player_detections.pkl"
                                                      )
     ball_detections = ball_tracker.detect_frames(video_frames,
-                                                     read_from_stub=True,
+                                                     read_from_stub=False,
                                                      stub_path="tracker_stubs/ball_detections.pkl"
                                                      )
     ball_detections = ball_tracker.interpolate_ball_positions(ball_detections)
@@ -90,8 +104,13 @@ def main():
 
         # opponent player speed
         opponent_player_id = 1 if player_shot_ball == 2 else 2
-        distance_covered_by_opponent_pixels = measure_distance(player_mini_court_detections[start_frame][opponent_player_id],
-                                                                player_mini_court_detections[end_frame][opponent_player_id])
+        opponent_position_start = get_nearest_player_position(player_mini_court_detections, start_frame, opponent_player_id)
+        opponent_position_end = get_nearest_player_position(player_mini_court_detections, end_frame, opponent_player_id)
+        if opponent_position_start is None or opponent_position_end is None:
+            continue
+
+        distance_covered_by_opponent_pixels = measure_distance(opponent_position_start,
+                                                                opponent_position_end)
         distance_covered_by_opponent_meters = convert_pixel_distance_to_meters( distance_covered_by_opponent_pixels,
                                                                            constants.DOUBLE_LINE_WIDTH,
                                                                            mini_court.get_width_of_mini_court()

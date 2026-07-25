@@ -47,7 +47,7 @@ class BallTracker:
                         change_count+=1
             
                 if change_count>minimum_change_frames_for_hit-1:
-                    df_ball_positions['ball_hit'].iloc[i] = 1
+                                df_ball_positions.loc[i, 'ball_hit'] = 1
 
         frame_nums_with_ball_hits = df_ball_positions[df_ball_positions['ball_hit']==1].index.tolist()
 
@@ -83,7 +83,8 @@ class BallTracker:
 
     def draw_bboxes(self,video_frames, player_detections):
         output_video_frames = []
-        for frame, ball_dict in zip(video_frames, player_detections):
+        for frame_num, frame in enumerate(video_frames):
+            ball_dict = player_detections[frame_num] if frame_num < len(player_detections) else {}
             # Draw Bounding Boxes
             for track_id, bbox in ball_dict.items():
                 x1, y1, x2, y2 = bbox
